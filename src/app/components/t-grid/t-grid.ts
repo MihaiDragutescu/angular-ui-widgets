@@ -13,7 +13,6 @@ import { isObservable, Observable } from 'rxjs';
 import { DEFAULT_PAGE_SIZE_OPTIONS, Direction } from './t-grid.consts';
 import { TColumn } from './t-column/t-column';
 import { PageSize, PaginationChangeEvent, SortChangeEvent } from './t-grid.types';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 't-grid',
@@ -41,13 +40,15 @@ export class TGrid<T> {
   private sortDirection = signal<Direction>(Direction.None);
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const inputData = this.data();
 
       if (Array.isArray(inputData)) {
         this.resolvedData.set(inputData);
       } else if (isObservable(inputData)) {
-        inputData.pipe(takeUntilDestroyed()).subscribe((list) => this.resolvedData.set(list));
+        const subscription = inputData.subscribe((list) => this.resolvedData.set(list));
+
+        onCleanup(() => subscription.unsubscribe());
       }
     });
 
